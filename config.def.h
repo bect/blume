@@ -12,18 +12,6 @@ static const char col_almond[]     = "#dfcfc7"; /* Soft Almond Cream */
 static const char font_family[] = "JetBrainsMono Nerd Font:style=Medium";
 
 /*
- * Interactive Application Launcher Registry 
- * (Array MUST be terminated with a {NULL, NULL} node!)
- */
-static const LauncherApp system_apps[] = {
-    /* Icon    Shell Command */
-    { "",     "firefox" },
-    { "",     "st" },
-    { "",     "pcmanfm" },
-    { NULL,    NULL }
-};
-
-/*
  * Components configuration matrix:
  * { Function, Arguments, Interval(secs), X, Y, Font-Size, Color-Hex, Alpha(0-255) }
  *
@@ -41,9 +29,6 @@ static const Component components[] = {
     { draw_wallpaper,  "",                   3600,     0,   0,   0,    col_cocoa,       255 },
     { draw_clock,      "%H:%M",              60,       -1,  -1,  150,  col_terracotta,  255 },
     { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
-    
-    /* Interactive Floating App Launcher (Bottom Left: 100, height-150) */
-    /* { draw_launcher,   system_apps,          3600,     100, -1,  48,   col_almond,      200 }, */
     
     /* Luxury Alternative: Sweeping Analog Clock (Radius=120px, Alpha=80%) */
     /* { draw_analog_clock, "seconds",        1,        -1,  -1,  120,  col_terracotta,  200 }, */

@@ -9,17 +9,16 @@
 
 void
 draw_clock(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-           const void *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+           const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     char buf[64];
     time_t t;
     struct tm *tm;
-    const char *fmt = (const char *)arg;
     
     /* 1. Retrieve and format system time */
     t = time(NULL);
     tm = localtime(&t);
-    if (!strftime(buf, sizeof(buf), fmt ? fmt : "%H:%M", tm))
+    if (!strftime(buf, sizeof(buf), arg ? arg : "%H:%M", tm))
         return;
 
     /* 2. Instatiate custom-sized font and color structs */

@@ -7,8 +7,7 @@ SRC = blume.c drw.c util.c \
       components/clock.c \
       components/calendar.c \
       components/wallpaper.c \
-      components/analog_clock.c \
-      components/launcher.c
+      components/analog_clock.c
 
 OBJ = $(SRC:.c=.o)
 

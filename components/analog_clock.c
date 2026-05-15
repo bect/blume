@@ -15,14 +15,13 @@
 
 void
 draw_analog_clock(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-                 const void *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+                 const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     time_t t;
     struct tm *tm;
     int h, m, s;
     int radius, cx, cy;
     int show_seconds = 0;
-    const char *str_arg = (const char *)arg;
 
     /* 1. Retrieve system time states */
     t = time(NULL);
@@ -36,7 +35,7 @@ draw_analog_clock(Display *dpy, int screen, Pixmap pm, GC gc, int width, int hei
     cx = (x == -1) ? width / 2 : x;
     cy = (y == -1) ? height / 2 : y;
 
-    if (str_arg && strcmp(str_arg, "seconds") == 0)
+    if (arg && strcmp(arg, "seconds") == 0)
         show_seconds = 1;
 
     /* 3. Allocate programmatic hardware composited color */

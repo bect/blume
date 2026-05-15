@@ -30,13 +30,13 @@ is_image(const char *filename)
 
 void
 draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-               const void *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+               const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     int img_w, img_h, channels;
     unsigned char *data = NULL;
     unsigned long fallback_pixel = 0;
     char full_path[1024] = {0};
-    const char *target_path = (const char *)arg;
+    const char *target_path = arg;
     struct stat st;
 
     /* 1. Pre-resolve fallback color handle for safety */
