@@ -134,8 +134,7 @@ main(int argc, char *argv[])
     pm_back = XCreatePixmap(dpy, root, width, height, depth);
     gc = XCreateGC(dpy, root, 0, NULL);
 
-    /* Capture direct left/right clicks on the blank desktop background */
-    XSelectInput(dpy, root, ButtonPressMask);
+
 
     /* Perform Initial Clean Sweep (Fill master with background color) */
     Color *bg_color = drw_color_create(dpy, screen, col_cocoa, 255);

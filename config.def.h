@@ -43,7 +43,7 @@ static const Component components[] = {
     { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
     
     /* Interactive Floating App Launcher (Bottom Left: 100, height-150) */
-    { draw_launcher,   system_apps,          3600,     100, -1,  48,   col_almond,      200 }, /* 80% Transparent */
+    /* { draw_launcher,   system_apps,          3600,     100, -1,  48,   col_almond,      200 }, */
     
     /* Luxury Alternative: Sweeping Analog Clock (Radius=120px, Alpha=80%) */
     /* { draw_analog_clock, "seconds",        1,        -1,  -1,  120,  col_terracotta,  200 }, */
