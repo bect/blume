@@ -26,5 +26,5 @@ static const Component components[] = {
     /* Function        Arguments             Interval  X    Y    Size  Color */
     { draw_wallpaper,  "",                   3600,     0,   0,   0,    col_cocoa },
     { draw_clock,      "%H:%M",              60,       -1,  -1,  150,  col_terracotta },
-    { draw_calendar,   "%A, %B %d, %Y",      60,       -1,  680, 32,   col_almond },
+    { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond },
 };
