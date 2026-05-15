@@ -9,38 +9,33 @@
 #include "util.h"
 
 Color *
-drw_color_create(Display *dpy, int screen, const char *hex)
+drw_color_create(Display *dpy, int screen, const char *hex, unsigned int alpha)
 {
     Color *color = ecalloc(1, sizeof(Color));
     Colormap cmap = DefaultColormap(dpy, screen);
     Visual *vis = DefaultVisual(dpy, screen);
+    XftColor temp_color;
 
-    /* Support 8-digit Hex with Alpha transparency (#RRGGBBAA) */
-    if (hex && hex[0] == '#' && strlen(hex) == 9) {
-        unsigned int r, g, b, a;
-        XRenderColor rcolor;
-        
-        if (sscanf(hex + 1, "%02x%02x%02x%02x", &r, &g, &b, &a) == 4) {
-            /* Expand 8-bit components to 16-bit standard XRender requirements */
-            rcolor.red   = (r << 8) | r;
-            rcolor.green = (g << 8) | g;
-            rcolor.blue  = (b << 8) | b;
-            rcolor.alpha = (a << 8) | a;
-
-            if (!XftColorAllocValue(dpy, vis, cmap, &rcolor, &color->xft)) {
-                free(color);
-                return NULL;
-            }
-            color->pixel = color->xft.pixel;
-            return color;
-        }
-    }
-
-    /* Fallback to standard opaque 6-digit parsing */
-    if (!XftColorAllocName(dpy, vis, cmap, hex, &color->xft)) {
+    /* First, resolve the standard R, G, B values from the hex string */
+    if (!XftColorAllocName(dpy, vis, cmap, hex, &temp_color)) {
         free(color);
         return NULL;
     }
+
+    /* Transfer RGB values and inject our programmatic numeric alpha channel */
+    XRenderColor render_color = temp_color.color;
+    XftColorFree(dpy, vis, cmap, &temp_color); /* Free raw temporary handle */
+
+    /* Clamp alpha byte and scale from 8-bit to 16-bit range expected by Xft */
+    if (alpha > 255) alpha = 255;
+    render_color.alpha = (alpha << 8) | alpha;
+
+    /* Formally allocate our custom hardware composited XftColor object */
+    if (!XftColorAllocValue(dpy, vis, cmap, &render_color, &color->xft)) {
+        free(color);
+        return NULL;
+    }
+
     color->pixel = color->xft.pixel;
     return color;
 }

@@ -16,7 +16,7 @@ typedef struct {
 } Fnt;
 
 /* Prototypes for drawing primitives */
-Color *drw_color_create(Display *dpy, int screen, const char *hex);
+Color *drw_color_create(Display *dpy, int screen, const char *hex, unsigned int alpha);
 void drw_color_free(Display *dpy, int screen, Color *color);
 
 Fnt *drw_font_create(Display *dpy, int screen, const char *name, int size);

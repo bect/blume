@@ -30,7 +30,7 @@ is_image(const char *filename)
 
 void
 draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-               const char *arg, int x, int y, int font_size, const char *color_hex)
+               const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     int img_w, img_h, channels;
     unsigned char *data = NULL;
@@ -40,7 +40,7 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
     struct stat st;
 
     /* 1. Pre-resolve fallback color handle for safety */
-    Color *fallback = drw_color_create(dpy, screen, color_hex ? color_hex : "#2a1718");
+    Color *fallback = drw_color_create(dpy, screen, color_hex ? color_hex : "#2a1718", 255);
     if (fallback) {
         fallback_pixel = fallback->pixel;
         drw_color_free(dpy, screen, fallback);

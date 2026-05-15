@@ -96,7 +96,7 @@ main(int argc, char *argv[])
     gc = XCreateGC(dpy, root, 0, NULL);
 
     /* Perform Initial Clean Sweep (Fill master with background color) */
-    Color *bg_color = drw_color_create(dpy, screen, col_cocoa);
+    Color *bg_color = drw_color_create(dpy, screen, col_cocoa, 255);
     if (bg_color) {
         drw_rect(dpy, pm_master, gc, 0, 0, width, height, bg_color->pixel);
         drw_color_free(dpy, screen, bg_color);
@@ -124,7 +124,7 @@ main(int argc, char *argv[])
                 /* Run component drawer */
                 components[i].draw(dpy, screen, pm_back, gc, width, height,
                                    components[i].arg, components[i].x, components[i].y,
-                                   components[i].font_size, components[i].color);
+                                   components[i].font_size, components[i].color, components[i].alpha);
                 
                 /* Mark component as executed at this timestamp */
                 last_runs[i] = current_time;

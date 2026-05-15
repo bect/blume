@@ -9,7 +9,7 @@
 
 void
 draw_clock(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-           const char *arg, int x, int y, int font_size, const char *color_hex)
+           const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     char buf[64];
     time_t t;
@@ -23,7 +23,7 @@ draw_clock(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
 
     /* 2. Instatiate custom-sized font and color structs */
     Fnt *font = drw_font_create(dpy, screen, font_family, font_size);
-    Color *color = drw_color_create(dpy, screen, color_hex ? color_hex : "#ffffff");
+    Color *color = drw_color_create(dpy, screen, color_hex ? color_hex : "#ffffff", alpha);
 
     if (!font || !color) {
         drw_font_free(dpy, font);
