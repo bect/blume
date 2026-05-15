@@ -10,6 +10,7 @@
 #include "util.h"
 #include "drw.h"
 #include "components.h"
+#include "wallpaper.h"
 #include "config.h"
 
 static Display *dpy;
@@ -56,7 +57,7 @@ main(int argc, char *argv[])
 {
     struct sigaction sa;
     unsigned int i;
-    time_t current_time, next_run;
+    time_t current_time, next_run, last_wallpaper_run = 0;
     
     /* Track the last execution time for each component individually */
     time_t *last_runs = ecalloc(LENGTH(components), sizeof(time_t));
@@ -96,17 +97,21 @@ main(int argc, char *argv[])
 
 
 
-    /* Perform Initial Clean Sweep (Fill master with background color) */
-    Color *bg_color = drw_color_create(dpy, screen, col_cocoa, 255);
-    if (bg_color) {
-        drw_rect(dpy, pm_master, gc, 0, 0, width, height, bg_color->pixel);
-        drw_color_free(dpy, screen, bg_color);
-    }
+    /* Initialize and load the core desktop canvas onto the GPU master buffer */
+    update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
+    last_wallpaper_run = time(NULL);
 
     /* Core High-Performance Rendering Loop */
     while (running) {
         current_time = time(NULL);
         int updated = 0;
+
+        /* Check if the desktop wallpaper requires cycling/refreshing */
+        if (current_time - last_wallpaper_run >= bg_interval) {
+            update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
+            last_wallpaper_run = current_time;
+            updated = 1;
+        }
 
         /* Check if any components require rendering at this timestamp */
         for (i = 0; i < LENGTH(components); i++) {
@@ -142,6 +147,11 @@ main(int argc, char *argv[])
         /* Determine optimal sleep duration to maximize battery efficiency */
         current_time = time(NULL);
         next_run = current_time + 60; /* Default cap */
+        
+        /* Align sleep interval with next wallpaper refresh */
+        time_t bg_next = last_wallpaper_run + bg_interval;
+        if (bg_next < next_run)
+            next_run = bg_next;
         
         for (i = 0; i < LENGTH(components); i++) {
             time_t comp_next = last_runs[i] + components[i].interval;

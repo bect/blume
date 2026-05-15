@@ -1,6 +1,6 @@
 /* See LICENSE file for copyright and license details. */
 #define STB_IMAGE_IMPLEMENTATION
-#include "../stb_image.h"
+#include "stb_image.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -13,9 +13,9 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 
-#include "../drw.h"
-#include "../components.h"
-#include "../util.h"
+#include "drw.h"
+#include "util.h"
+#include "wallpaper.h"
 
 static int
 is_image(const char *filename)
@@ -29,14 +29,14 @@ is_image(const char *filename)
 }
 
 void
-draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-               const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+update_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
+                 const char *path, const char *color_hex)
 {
     int img_w, img_h, channels;
     unsigned char *data = NULL;
     unsigned long fallback_pixel = 0;
     char full_path[1024] = {0};
-    const char *target_path = arg;
+    const char *target_path = path;
     struct stat st;
 
     /* 1. Pre-resolve fallback color handle for safety */
@@ -46,6 +46,7 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
         drw_color_free(dpy, screen, fallback);
     }
 
+    /* If path is empty or NULL, perform solid background color fill */
     if (!target_path || target_path[0] == '\0') {
         drw_rect(dpy, pm, gc, 0, 0, width, height, fallback_pixel);
         return;
@@ -91,7 +92,7 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
     /* 3. Load raw image bytes using the static Pure-C STB single-header */
     data = stbi_load(target_path, &img_w, &img_h, &channels, 4); /* Request RGBA (4 channels) */
 
-    /* 4. Fallback Scenario: Fill with solid cocoa hex if image load fails */
+    /* 4. Fallback Scenario: Fill with solid color if image load fails */
     if (!data) {
         drw_rect(dpy, pm, gc, 0, 0, width, height, fallback_pixel);
         return;
@@ -102,18 +103,13 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
 
     /* 6. High-speed Hardware-Scale & Color-space pipeline (RGBA to BGRA/TrueColor) */
     for (int dy = 0; dy < height; dy++) {
-        /* Compute source Y coordinate proportionally */
         int sy = (dy * img_h) / height;
         for (int dx = 0; dx < width; dx++) {
-            /* Compute source X coordinate proportionally */
             int sx = (dx * img_w) / width;
-            
             int src_idx = (sy * img_w + sx) * 4;
             unsigned char r = data[src_idx + 0];
             unsigned char g = data[src_idx + 1];
             unsigned char b = data[src_idx + 2];
-            
-            /* Construct native X11 TrueColor pixel value */
             pixels[dy * width + dx] = (r << 16) | (g << 8) | b;
         }
     }
@@ -124,7 +120,7 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
     XImage *ximg = XCreateImage(dpy, vis, depth, ZPixmap, 0, (char *)pixels, width, height, 32, 0);
 
     if (ximg) {
-        /* Push the entire frame in a single atomic hardware pipeline blast */
+        /* Push the entire frame onto our GPU master cache Pixmap */
         XPutImage(dpy, pm, gc, ximg, 0, 0, 0, 0, width, height);
         
         /* 8. Clean Up Memory: XDestroyImage automatically frees the pixels pointer too */

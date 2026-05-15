@@ -3,10 +3,9 @@
 
 include config.mk
 
-SRC = blume.c drw.c util.c \
+SRC = blume.c drw.c util.c wallpaper.c \
       components/clock.c \
       components/calendar.c \
-      components/wallpaper.c \
       components/analog_clock.c
 
 OBJ = $(SRC:.c=.o)

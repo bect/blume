@@ -1,9 +1,13 @@
 /* See LICENSE file for copyright and license details. */
 
 /* Aesthetics tokens matching our Luxury Cafe suite */
-static const char col_cocoa[]      = "#2a1718"; /* Unified Dark Cocoa background */
 static const char col_terracotta[] = "#b87060"; /* Soothing Matte Terracotta */
 static const char col_almond[]     = "#dfcfc7"; /* Soft Almond Cream */
+
+/* 🎨 Core Background Engine Configuration */
+static const char bg_color[]     = "#2a1718"; /* Solid background fallback */
+static const char bg_wallpaper[] = "";        /* Filepath OR Directory (Cycles randomized images!) */
+static const unsigned int bg_interval = 3600; /* Cycle interval in seconds */
 
 /* 
  * Standardized fallback fonts 
@@ -26,7 +30,6 @@ static const char font_family[] = "JetBrainsMono Nerd Font:style=Medium";
  */
 static const Component components[] = {
     /* Function        Arguments             Interval  X    Y    Size  Color            Alpha */
-    { draw_wallpaper,  "",                   3600,     0,   0,   0,    col_cocoa,       255 },
     { draw_clock,      "%H:%M",              60,       -1,  -1,  150,  col_terracotta,  255 },
     { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
     
