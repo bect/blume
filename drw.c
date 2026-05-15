@@ -15,6 +15,28 @@ drw_color_create(Display *dpy, int screen, const char *hex)
     Colormap cmap = DefaultColormap(dpy, screen);
     Visual *vis = DefaultVisual(dpy, screen);
 
+    /* Support 8-digit Hex with Alpha transparency (#RRGGBBAA) */
+    if (hex && hex[0] == '#' && strlen(hex) == 9) {
+        unsigned int r, g, b, a;
+        XRenderColor rcolor;
+        
+        if (sscanf(hex + 1, "%02x%02x%02x%02x", &r, &g, &b, &a) == 4) {
+            /* Expand 8-bit components to 16-bit standard XRender requirements */
+            rcolor.red   = (r << 8) | r;
+            rcolor.green = (g << 8) | g;
+            rcolor.blue  = (b << 8) | b;
+            rcolor.alpha = (a << 8) | a;
+
+            if (!XftColorAllocValue(dpy, vis, cmap, &rcolor, &color->xft)) {
+                free(color);
+                return NULL;
+            }
+            color->pixel = color->xft.pixel;
+            return color;
+        }
+    }
+
+    /* Fallback to standard opaque 6-digit parsing */
     if (!XftColorAllocName(dpy, vis, cmap, hex, &color->xft)) {
         free(color);
         return NULL;

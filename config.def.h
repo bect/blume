@@ -1,9 +1,9 @@
 /* See LICENSE file for copyright and license details. */
 
 /* Aesthetics tokens matching our Luxury Cafe suite */
-static const char col_cocoa[]      = "#2a1718"; /* Unified Dark Cocoa background */
-static const char col_terracotta[] = "#b87060"; /* Soothing Matte Terracotta */
-static const char col_almond[]     = "#dfcfc7"; /* Soft Almond Cream */
+static const char col_cocoa[]      = "#2a1718";   /* Unified Dark Cocoa background */
+static const char col_terracotta[] = "#b87060";   /* Soothing Matte Terracotta */
+static const char col_almond[]     = "#dfcfc7b3"; /* 70% Transparent Almond Cream (#dfcfc7 + b3) */
 
 /* 
  * Standardized fallback fonts 
