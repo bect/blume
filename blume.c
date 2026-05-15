@@ -57,10 +57,9 @@ main(int argc, char *argv[])
 {
     struct sigaction sa;
     unsigned int i;
-    time_t current_time, next_run, last_wallpaper_run = 0;
-    
-    /* Track the last execution time for each component individually */
-    time_t *last_runs = ecalloc(LENGTH(components), sizeof(time_t));
+    time_t current_time, next_run;
+    time_t last_wallpaper_run = 0;
+    time_t last_widget_run = 0;
 
     /* Handle command line options */
     int run_as_daemon = 1;
@@ -113,12 +112,9 @@ main(int argc, char *argv[])
             updated = 1;
         }
 
-        /* Check if any components require rendering at this timestamp */
-        for (i = 0; i < LENGTH(components); i++) {
-            if (current_time - last_runs[i] >= components[i].interval) {
-                updated = 1;
-                break;
-            }
+        /* Check if dynamic widgets require rendering at this timestamp */
+        if (current_time - last_widget_run >= widget_interval) {
+            updated = 1;
         }
 
         if (updated) {
@@ -131,10 +127,9 @@ main(int argc, char *argv[])
                 components[i].draw(dpy, screen, pm_back, gc, width, height,
                                    components[i].arg, components[i].x, components[i].y,
                                    components[i].font_size, components[i].color, components[i].alpha);
-                
-                /* Mark component as executed at this timestamp */
-                last_runs[i] = current_time;
             }
+            
+            last_widget_run = current_time;
 
             /* 3. Perform the Atomic Swap! Set root background instantly */
             XSetWindowBackgroundPixmap(dpy, root, pm_back);
@@ -146,18 +141,9 @@ main(int argc, char *argv[])
 
         /* Determine optimal sleep duration to maximize battery efficiency */
         current_time = time(NULL);
-        next_run = current_time + 60; /* Default cap */
-        
-        /* Align sleep interval with next wallpaper refresh */
-        time_t bg_next = last_wallpaper_run + bg_interval;
-        if (bg_next < next_run)
-            next_run = bg_next;
-        
-        for (i = 0; i < LENGTH(components); i++) {
-            time_t comp_next = last_runs[i] + components[i].interval;
-            if (comp_next < next_run)
-                next_run = comp_next;
-        }
+        time_t next_widget = last_widget_run + widget_interval;
+        time_t next_bg = last_wallpaper_run + bg_interval;
+        next_run = next_widget < next_bg ? next_widget : next_bg;
 
         time_t sleep_secs = next_run - current_time;
         if (sleep_secs <= 0) sleep_secs = 1;
@@ -167,7 +153,6 @@ main(int argc, char *argv[])
     }
 
     /* Graceful Teardown */
-    free(last_runs);
     cleanup();
     return 0;
 }

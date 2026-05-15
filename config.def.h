@@ -9,6 +9,9 @@ static const char bg_color[]     = "#2a1718"; /* Solid background fallback */
 static const char bg_wallpaper[] = "";        /* Filepath OR Directory (Cycles randomized images!) */
 static const unsigned int bg_interval = 3600; /* Cycle interval in seconds */
 
+/* ⏳ Dynamic Widget Refresh Rate (Wakeups per second) */
+static const unsigned int widget_interval = 60; /* Standard: 60 (Minutely), Sweeping: 1 (Secondly) */
+
 /* 
  * Standardized fallback fonts 
  * (Xft font-strings, applied depending on widget requests)
@@ -17,7 +20,7 @@ static const char font_family[] = "JetBrainsMono Nerd Font:style=Medium";
 
 /*
  * Components configuration matrix:
- * { Function, Arguments, Interval(secs), X, Y, Font-Size, Color-Hex, Alpha(0-255) }
+ * { Function, Arguments, X, Y, Font-Size, Color-Hex, Alpha(0-255) }
  *
  * Smart Coordinates:
  *   - Setting X = -1 will dynamically compute the horizontal center alignment.
@@ -29,10 +32,10 @@ static const char font_family[] = "JetBrainsMono Nerd Font:style=Medium";
  *   - 0   = Fully Invisible
  */
 static const Component components[] = {
-    /* Function        Arguments             Interval  X    Y    Size  Color            Alpha */
-    { draw_clock,      "%H:%M",              60,       -1,  -1,  150,  col_terracotta,  255 },
-    { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
+    /* Function        Arguments             X    Y    Size  Color            Alpha */
+    { draw_clock,      "%H:%M",              -1,  -1,  150,  col_terracotta,  255 },
+    { draw_calendar,   "%A, %B %d, %Y",      -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
     
     /* Luxury Alternative: Sweeping Analog Clock (Radius=120px, Alpha=80%) */
-    /* { draw_analog_clock, "seconds",        1,        -1,  -1,  120,  col_terracotta,  200 }, */
+    /* { draw_analog_clock, "seconds",        -1,  -1,  120,  col_terracotta,  200 }, */
 };

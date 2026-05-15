@@ -8,7 +8,6 @@
 typedef struct {
     void (*draw)(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height, const char *arg, int x, int y, int font_size, const char *color, unsigned int alpha);
     const char *arg;
-    unsigned int interval;
     int x;
     int y;
     int font_size;
