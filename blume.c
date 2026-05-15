@@ -7,6 +7,7 @@
 #include <time.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <sys/select.h>
 
 #include "util.h"
 #include "drw.h"
@@ -21,6 +22,44 @@ static Pixmap pm_master = 0;
 static Pixmap pm_back = 0;
 static GC gc;
 static int running = 1;
+
+/* Interactive Component Click Registration Registry */
+typedef struct {
+    int x, y, w, h;
+    char cmd[256];
+} ClickRegion;
+
+static ClickRegion click_regions[64];
+static int num_regions = 0;
+
+void
+register_click_region(int x, int y, int w, int h, const char *cmd)
+{
+    if (!cmd || num_regions >= LENGTH(click_regions))
+        return;
+        
+    click_regions[num_regions].x = x;
+    click_regions[num_regions].y = y;
+    click_regions[num_regions].w = w;
+    click_regions[num_regions].h = h;
+    strncpy(click_regions[num_regions].cmd, cmd, sizeof(click_regions[num_regions].cmd) - 1);
+    click_regions[num_regions].cmd[sizeof(click_regions[num_regions].cmd) - 1] = '\0';
+    num_regions++;
+}
+
+static void
+spawn(const char *cmd)
+{
+    if (fork() == 0) {
+        /* Detached double-fork guarantees no zombie processes are left */
+        if (fork() == 0) {
+            setsid();
+            execl("/bin/sh", "sh", "-c", cmd, (char *)NULL);
+            exit(EXIT_SUCCESS);
+        }
+        exit(EXIT_SUCCESS);
+    }
+}
 
 static void
 cleanup(void)
@@ -95,6 +134,9 @@ main(int argc, char *argv[])
     pm_back = XCreatePixmap(dpy, root, width, height, depth);
     gc = XCreateGC(dpy, root, 0, NULL);
 
+    /* Capture direct left/right clicks on the blank desktop background */
+    XSelectInput(dpy, root, ButtonPressMask);
+
     /* Perform Initial Clean Sweep (Fill master with background color) */
     Color *bg_color = drw_color_create(dpy, screen, col_cocoa, 255);
     if (bg_color) {
@@ -102,12 +144,33 @@ main(int argc, char *argv[])
         drw_color_free(dpy, screen, bg_color);
     }
 
-    /* Core High-Performance Rendering Loop */
+    /* Core High-Performance Event & Rendering Loop */
     while (running) {
         current_time = time(NULL);
         int updated = 0;
 
-        /* Check if any components require rendering at this timestamp */
+        /* A. Handle Pending X11 Input Events (Desktop Clicks!) */
+        while (XPending(dpy)) {
+            XEvent ev;
+            XNextEvent(dpy, &ev);
+            
+            if (ev.type == ButtonPress && ev.xbutton.button == Button1) {
+                /* Iterate hitboxes registered by active visual layout */
+                for (int r = 0; r < num_regions; r++) {
+                    if (ev.xbutton.x >= click_regions[r].x && 
+                        ev.xbutton.x <= click_regions[r].x + click_regions[r].w &&
+                        ev.xbutton.y >= click_regions[r].y && 
+                        ev.xbutton.y <= click_regions[r].y + click_regions[r].h) {
+                        
+                        /* MATCH! Ignite application spawn sequence */
+                        spawn(click_regions[r].cmd);
+                        break;
+                    }
+                }
+            }
+        }
+
+        /* B. Check if any components require rendering at this timestamp */
         for (i = 0; i < LENGTH(components); i++) {
             if (current_time - last_runs[i] >= components[i].interval) {
                 updated = 1;
@@ -116,6 +179,9 @@ main(int argc, char *argv[])
         }
 
         if (updated) {
+            /* Flush interactive hitbox registries prior to dynamic layout recalculation */
+            num_regions = 0;
+
             /* 1. Copy pristine master wallpaper buffer to backbuffer */
             XCopyArea(dpy, pm_master, pm_back, gc, 0, 0, width, height, 0, 0);
 
@@ -138,7 +204,7 @@ main(int argc, char *argv[])
             XFlush(dpy);
         }
 
-        /* Determine optimal sleep duration to maximize battery efficiency */
+        /* C. Determine optimal sleep duration to maximize battery efficiency */
         current_time = time(NULL);
         next_run = current_time + 60; /* Default cap */
         
@@ -151,8 +217,18 @@ main(int argc, char *argv[])
         time_t sleep_secs = next_run - current_time;
         if (sleep_secs <= 0) sleep_secs = 1;
         
-        /* Hardware-level hibernation: 0.0% CPU overhead */
-        sleep(sleep_secs);
+        /* D. High-Performance Kernel Multiplex Sleep */
+        /* Suspends Blume until the timer expires OR an X11 click signal interrupts it */
+        struct timeval tv;
+        tv.tv_sec = sleep_secs;
+        tv.tv_usec = 0;
+        
+        int x11_fd = ConnectionNumber(dpy);
+        fd_set in_fds;
+        FD_ZERO(&in_fds);
+        FD_SET(x11_fd, &in_fds);
+        
+        select(x11_fd + 1, &in_fds, NULL, NULL, &tv);
     }
 
     /* Graceful Teardown */

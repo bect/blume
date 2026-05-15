@@ -9,16 +9,17 @@
 
 void
 draw_calendar(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-              const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+              const void *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     char buf[128];
     time_t t;
     struct tm *tm;
+    const char *fmt = (const char *)arg;
     
     /* 1. Retrieve and format system date using standard strftime hooks */
     t = time(NULL);
     tm = localtime(&t);
-    if (!strftime(buf, sizeof(buf), arg ? arg : "%A, %B %d", tm))
+    if (!strftime(buf, sizeof(buf), fmt ? fmt : "%A, %B %d", tm))
         return;
 
     /* 2. Load components font and color nodes */

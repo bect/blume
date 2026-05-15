@@ -30,13 +30,13 @@ is_image(const char *filename)
 
 void
 draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height,
-               const char *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
+               const void *arg, int x, int y, int font_size, const char *color_hex, unsigned int alpha)
 {
     int img_w, img_h, channels;
     unsigned char *data = NULL;
     unsigned long fallback_pixel = 0;
     char full_path[1024] = {0};
-    const char *target_path = arg;
+    const char *target_path = (const char *)arg;
     struct stat st;
 
     /* 1. Pre-resolve fallback color handle for safety */
@@ -46,14 +46,14 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
         drw_color_free(dpy, screen, fallback);
     }
 
-    if (!arg || arg[0] == '\0') {
+    if (!target_path || target_path[0] == '\0') {
         drw_rect(dpy, pm, gc, 0, 0, width, height, fallback_pixel);
         return;
     }
 
     /* 2. Path Intelligence: Detect if path is a single file or a directory */
-    if (stat(arg, &st) == 0 && S_ISDIR(st.st_mode)) {
-        DIR *dir = opendir(arg);
+    if (stat(target_path, &st) == 0 && S_ISDIR(st.st_mode)) {
+        DIR *dir = opendir(target_path);
         if (dir) {
             struct dirent *ent;
             int count = 0;
@@ -76,7 +76,7 @@ draw_wallpaper(Display *dpy, int screen, Pixmap pm, GC gc, int width, int height
                     if (is_image(ent->d_name)) {
                         if (current == selection) {
                             /* Safely construct full OS filepath */
-                            snprintf(full_path, sizeof(full_path), "%s/%s", arg, ent->d_name);
+                            snprintf(full_path, sizeof(full_path), "%s/%s", target_path, ent->d_name);
                             target_path = full_path;
                             break;
                         }
