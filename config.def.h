@@ -29,4 +29,7 @@ static const Component components[] = {
     { draw_wallpaper,  "",                   3600,     0,   0,   0,    col_cocoa,       255 },
     { draw_clock,      "%H:%M",              60,       -1,  -1,  150,  col_terracotta,  255 },
     { draw_calendar,   "%A, %B %d, %Y",      3600,     -1,  680, 32,   col_almond,      180 }, /* 70% Transparent */
+    
+    /* Luxury Alternative: Sweeping Analog Clock (Radius=120px, Alpha=80%) */
+    /* { draw_analog_clock, "seconds",        1,        -1,  -1,  120,  col_terracotta,  200 }, */
 };
