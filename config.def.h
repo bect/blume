@@ -12,6 +12,9 @@ static const unsigned int bg_interval = 3600; /* Cycle interval in seconds */
 /* ⏳ Dynamic Widget Refresh Rate (Wakeups per second) */
 static const unsigned int widget_interval = 60; /* Standard: 60 (Minutely), Sweeping: 1 (Secondly) */
 
+/* 🧠 Smart Logic Toggle */
+static const int smart_sleep = 1; /* 1: Sleep if windows are on top (Optimal), 0: Always Draw */
+
 /* 
  * Standardized fallback fonts 
  * (Xft font-strings, applied depending on widget requests)

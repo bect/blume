@@ -5,6 +5,7 @@
 #include <unistd.h>
 #include <signal.h>
 #include <time.h>
+#include <sys/select.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include "util.h"
@@ -21,6 +22,28 @@ static Pixmap pm_master = 0;
 static Pixmap pm_back = 0;
 static GC gc;
 static int running = 1;
+
+static int
+is_obscured(void)
+{
+    Window r, p, *children;
+    unsigned int n;
+    int obscured = 0;
+
+    if (XQueryTree(dpy, root, &r, &p, &children, &n)) {
+        for (unsigned int i = 0; i < n; i++) {
+            XWindowAttributes wa;
+            if (XGetWindowAttributes(dpy, children[i], &wa)) {
+                if (wa.map_state == IsViewable && !wa.override_redirect) {
+                    obscured = 1;
+                    break;
+                }
+            }
+        }
+        XFree(children);
+    }
+    return obscured;
+}
 
 static void
 cleanup(void)
@@ -60,6 +83,7 @@ main(int argc, char *argv[])
     time_t current_time, next_run;
     time_t last_wallpaper_run = 0;
     time_t last_widget_run = 0;
+    int was_obscured = 0;
 
     /* Handle command line options */
     int run_as_daemon = 1;
@@ -100,21 +124,39 @@ main(int argc, char *argv[])
     update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
     last_wallpaper_run = time(NULL);
 
+    /* Register for safe, non-exclusive substructure notifications to detect map/unmap */
+    if (smart_sleep)
+        XSelectInput(dpy, root, SubstructureNotifyMask);
+
     /* Core High-Performance Rendering Loop */
     while (running) {
         current_time = time(NULL);
         int updated = 0;
+        int currently_obscured = 0;
 
-        /* Check if the desktop wallpaper requires cycling/refreshing */
-        if (current_time - last_wallpaper_run >= bg_interval) {
-            update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
-            last_wallpaper_run = current_time;
-            updated = 1;
+        /* Evaluate smart occlusion state */
+        if (smart_sleep) {
+            currently_obscured = is_obscured();
+            
+            /* If transitioning from covered to visible, force an instant redraw! */
+            if (was_obscured && !currently_obscured)
+                updated = 1;
+            was_obscured = currently_obscured;
         }
 
-        /* Check if dynamic widgets require rendering at this timestamp */
-        if (current_time - last_widget_run >= widget_interval) {
-            updated = 1;
+        /* Only proceed with rendering checks if background is actually visible */
+        if (!currently_obscured) {
+            /* Check if the desktop wallpaper requires cycling/refreshing */
+            if (current_time - last_wallpaper_run >= bg_interval) {
+                update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
+                last_wallpaper_run = current_time;
+                updated = 1;
+            }
+
+            /* Check if dynamic widgets require rendering at this timestamp */
+            if (current_time - last_widget_run >= widget_interval) {
+                updated = 1;
+            }
         }
 
         if (updated) {
@@ -139,6 +181,11 @@ main(int argc, char *argv[])
             XFlush(dpy);
         }
 
+        /* Sleep and Event Processing block */
+        int x11_fd = ConnectionNumber(dpy);
+        fd_set fds;
+        struct timeval tv;
+        
         /* Determine optimal sleep duration to maximize battery efficiency */
         current_time = time(NULL);
         time_t next_widget = last_widget_run + widget_interval;
@@ -147,9 +194,22 @@ main(int argc, char *argv[])
 
         time_t sleep_secs = next_run - current_time;
         if (sleep_secs <= 0) sleep_secs = 1;
-        
-        /* Hardware-level hibernation: 0.0% CPU overhead */
-        sleep(sleep_secs);
+
+        /* Setup select() waiting structures */
+        FD_ZERO(&fds);
+        FD_SET(x11_fd, &fds);
+        tv.tv_sec = sleep_secs;
+        tv.tv_usec = 0;
+
+        /* Perform efficient hardware block until timer OR X11 activity */
+        if (XPending(dpy) == 0)
+            select(x11_fd + 1, &fds, NULL, NULL, &tv);
+
+        /* Flush/consume all accumulated X11 events to maintain stability */
+        while (XPending(dpy)) {
+            XEvent ev;
+            XNextEvent(dpy, &ev);
+        }
     }
 
     /* Graceful Teardown */
