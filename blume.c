@@ -35,8 +35,11 @@ is_obscured(void)
             XWindowAttributes wa;
             if (XGetWindowAttributes(dpy, children[i], &wa)) {
                 if (wa.map_state == IsViewable && !wa.override_redirect) {
-                    obscured = 1;
-                    break;
+                    /* DWM hides windows by moving them off-screen. Check if actually visible on screen bounds. */
+                    if (wa.x + wa.width > 0 && wa.x < width && wa.y + wa.height > 0 && wa.y < height) {
+                        obscured = 1;
+                        break;
+                    }
                 }
             }
         }
@@ -147,14 +150,14 @@ main(int argc, char *argv[])
         /* Only proceed with rendering checks if background is actually visible */
         if (!currently_obscured) {
             /* Check if the desktop wallpaper requires cycling/refreshing */
-            if (current_time - last_wallpaper_run >= bg_interval) {
+            if (current_time / bg_interval > last_wallpaper_run / bg_interval) {
                 update_wallpaper(dpy, screen, pm_master, gc, width, height, bg_wallpaper, bg_color);
                 last_wallpaper_run = current_time;
                 updated = 1;
             }
 
             /* Check if dynamic widgets require rendering at this timestamp */
-            if (current_time - last_widget_run >= widget_interval) {
+            if (current_time / widget_interval > last_widget_run / widget_interval) {
                 updated = 1;
             }
         }
@@ -188,8 +191,8 @@ main(int argc, char *argv[])
         
         /* Determine optimal sleep duration to maximize battery efficiency */
         current_time = time(NULL);
-        time_t next_widget = last_widget_run + widget_interval;
-        time_t next_bg = last_wallpaper_run + bg_interval;
+        time_t next_widget = (current_time / widget_interval + 1) * widget_interval;
+        time_t next_bg = (current_time / bg_interval + 1) * bg_interval;
         next_run = next_widget < next_bg ? next_widget : next_bg;
 
         time_t sleep_secs = next_run - current_time;
